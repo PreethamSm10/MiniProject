@@ -66,6 +66,12 @@ describe("integration flows", () => {
       .post(`/api/milestones/${milestoneId}/approve`)
       .set(await csrfHeaders(clientAgent));
     expect(approve.status).toBe(200);
+    expect(approve.body).toMatchObject({
+      milestoneId,
+      alreadyReleased: false,
+      feePaise: "200",
+      payoutPaise: "9800",
+    });
 
     const m = await prisma.milestone.findUnique({ where: { id: milestoneId } });
     expect(m?.status).toBe("RELEASED");

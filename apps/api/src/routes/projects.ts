@@ -191,7 +191,17 @@ milestonesRouter.post(
 milestonesRouter.post("/:id/approve", async (req: AuthedRequest, res, next) => {
   try {
     const result = await approveMilestone(req.params.id, req.user!);
-    res.json(result);
+    res.json(
+      "feePaise" in result &&
+        typeof result.feePaise === "bigint" &&
+        typeof result.payoutPaise === "bigint"
+        ? {
+            ...result,
+            feePaise: result.feePaise.toString(),
+            payoutPaise: result.payoutPaise.toString(),
+          }
+        : result,
+    );
   } catch (e) {
     next(e);
   }
