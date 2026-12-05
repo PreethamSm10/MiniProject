@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: paypact_owner
+          POSTGRES_PASSWORD: paypact_owner_ci
+          POSTGRES_DB: paypact
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U paypact_owner -d paypact"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://paypact_owner:paypact_owner_ci@localhost:5432/paypact
+      JWT_SECRET: paypact-ci-only-secret-not-for-deployments-123456
+      BANK_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      FORCE_FAKE_PAYMENTS: "true"
+      PAYOUTS_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE paypact LOGIN PASSWORD 'paypact_runtime_ci'"
+      - run: npm run db:migrate
+      - name: Verify runtime role cannot mutate append-only tables
+        shell: bash
+        run: |
+          runtime_database_url="postgresql://paypact:paypact_runtime_ci@localhost:5432/paypact"
+          psql "$runtime_database_url" -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM "LedgerEntry"'
+          can_insert=$(psql "$runtime_database_url" -v ON_ERROR_STOP=1 -tA -c "SELECT has_table_privilege(current_user, '\"LedgerEntry\"', 'INSERT')")
+          if [[ "$can_insert" != "t" ]]; then
+            echo "INSERT unexpectedly denied on LedgerEntry"
+            exit 1
+          fi
+          for table in LedgerEntry ProjectEvent ProcessedEvent; do
+            if psql "$runtime_database_url" -v ON_ERROR_STOP=1 -c "UPDATE \"$table\" SET id = id"; then
+              echo "UPDATE unexpectedly allowed on $table"
+              exit 1
+            fi
+            if psql "$runtime_database_url" -v ON_ERROR_STOP=1 -c "DELETE FROM \"$table\""; then
+              echo "DELETE unexpectedly allowed on $table"
+              exit 1
+            fi
+          done
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm audit

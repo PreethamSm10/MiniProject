@@ -1,0 +1,61 @@
+:root {
+  --pp-font-sans: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --pp-font-serif: "Playfair Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+
+  --pp-background: #141414;
+  --pp-foreground: #e8e3da;
+  --pp-muted: #222222;
+  --pp-muted-foreground: #8e8a83;
+  --pp-border: #3b3b3b;
+  --pp-card: #1c1c1c;
+  --pp-card-foreground: #e8e3da;
+
+  --pp-accent: #d1cfc0;
+  --pp-accent-foreground: #363636;
+  --pp-accent-muted: #2a2a2a;
+
+  --pp-danger: #f87171;
+  --pp-warning: #f5d98a;
+  --pp-success: #91aa88;
+  --pp-info: #73b3d5;
+
+  --font-sans: var(--pp-font-sans);
+  --color-background: var(--pp-background);
+  --color-foreground: var(--pp-foreground);
+  --color-muted: var(--pp-muted);
+  --color-muted-foreground: var(--pp-muted-foreground);
+  --color-border: var(--pp-border);
+  --color-card: var(--pp-card);
+  --color-card-foreground: var(--pp-card-foreground);
+  --color-accent: var(--pp-accent);
+  --color-accent-foreground: var(--pp-accent-foreground);
+  --color-accent-muted: var(--pp-accent-muted);
+  --color-danger: var(--pp-danger);
+  --color-warning: var(--pp-warning);
+  --color-success: var(--pp-success);
+  --color-info: var(--pp-info);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,19 @@
+---
+description: PayPact visual design tokens and UI rules for apps/web and apps/site
+globs:
+  - apps/web/**/*
+  - apps/site/**/*
+  - packages/shared/tokens.css
+---
+
+# PayPact Design Rules
+
+- Font: Geist (or Geist Sans via CDN/npm). Weights **400–600 only**.
+- Default theme: **dark mode**.
+- Accent: emerald (`--color-accent`).
+- **No background gradients** on pages or hero sections.
+- Icons: **Phosphor** only (`@phosphor-icons/react`). No emoji as icons.
+- Never use raw hex in components — only CSS variables / Tailwind semantic tokens from `packages/shared/tokens.css`.
+- Framing copy: “funded before work starts”, “released per approved milestone”. Never call the product regulated escrow.
+- Motion: intentional, respect `prefers-reduced-motion`.
+- Responsive from 390px; no horizontal overflow.

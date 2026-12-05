@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: paypact-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: paypact
+      POSTGRES_PASSWORD: paypact
+      POSTGRES_DB: paypact
+    volumes:
+      - paypact_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paypact -d paypact"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  paypact_pgdata:

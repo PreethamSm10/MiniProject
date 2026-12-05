@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CLIENT
+  FREELANCER
+}
+
+enum ProjectStatus {
+  DRAFT
+  PENDING_FUNDING
+  FUNDED
+  COMPLETED
+  TERMINATED
+  DISPUTED
+}
+
+enum MilestoneStatus {
+  PENDING
+  FUNDED
+  SUBMITTED
+  REVISION_REQUESTED
+  APPROVED
+  AUTO_APPROVED
+  RELEASED
+  DISPUTED
+}
+
+enum LedgerEntryType {
+  FUND_RECEIVED
+  MILESTONE_RELEASED
+  PLATFORM_FEE
+  PAYOUT_INITIATED
+  PAYOUT_SUCCEEDED
+  PAYOUT_FAILED
+  REFUND_INITIATED
+  REFUND_SUCCEEDED
+  DISPUTE_OPENED
+}
+
+enum EventType {
+  PROJECT_CREATED
+  FUNDING_LINK_CREATED
+  PROJECT_FUNDED
+  MILESTONE_SUBMITTED
+  MILESTONE_APPROVED
+  MILESTONE_REVISION_REQUESTED
+  MILESTONE_REJECTED
+  MILESTONE_AUTO_APPROVED
+  MILESTONE_RELEASED
+  TERMINATION_PROPOSED
+  TERMINATION_CONFIRMED
+  DISPUTE_OPENED
+  BANK_UPDATED
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String?
+  googleSub    String?   @unique
+  name         String
+  role         UserRole
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bankDetails  BankDetails?
+  clientProjects     Project[] @relation("ClientProjects")
+  freelancerProjects Project[] @relation("FreelancerProjects")
+  events       ProjectEvent[]
+}
+
+model BankDetails {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  user                 User     @relation(fields: [userId], references: [id])
+  accountHolderName    String
+  accountNumberEnc     String
+  accountNumberLast4   String
+  ifsc                 String
+  bankName             String
+  razorpayFundAccountId String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model Project {
+  id                 String        @id @default(uuid())
+  title              String
+  description        String?
+  status             ProjectStatus @default(DRAFT)
+  totalAmountPaise   BigInt
+  clientId           String
+  freelancerId       String
+  client             User          @relation("ClientProjects", fields: [clientId], references: [id])
+  freelancer         User          @relation("FreelancerProjects", fields: [freelancerId], references: [id])
+  paymentLinkId      String?
+  paymentLinkUrl     String?
+  providerPaymentId  String?
+  terminationProposal Json?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  milestones         Milestone[]
+  ledgerEntries      LedgerEntry[]
+  events             ProjectEvent[]
+  idempotencyKeys    IdempotencyKey[]
+}
+
+model Milestone {
+  id              String          @id @default(uuid())
+  projectId       String
+  project         Project         @relation(fields: [projectId], references: [id])
+  title           String
+  description     String?
+  amountPaise     BigInt
+  status          MilestoneStatus @default(PENDING)
+  orderIndex      Int
+  revisionCount   Int             @default(0)
+  deliverableUrl  String?
+  deliverableKey  String?
+  submitNote      String?
+  revisionNote    String?
+  submittedAt     DateTime?
+  approvedAt      DateTime?
+  releasedAt      DateTime?
+  dueAt           DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  ledgerEntries   LedgerEntry[]
+
+  @@index([status, submittedAt])
+  @@index([projectId])
+}
+
+model LedgerEntry {
+  id                String          @id @default(uuid())
+  projectId         String
+  project           Project         @relation(fields: [projectId], references: [id])
+  milestoneId       String?
+  milestone         Milestone?      @relation(fields: [milestoneId], references: [id])
+  type              LedgerEntryType
+  amountPaise       BigInt
+  providerRef       String?
+  idempotencyKey    String?
+  meta              Json?
+  createdAt         DateTime        @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+model ProjectEvent {
+  id          String    @id @default(uuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id])
+  actorId     String?
+  actor       User?     @relation(fields: [actorId], references: [id])
+  type        EventType
+  message     String
+  meta        Json?
+  createdAt   DateTime  @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+model ProcessedEvent {
+  id          String   @id @default(uuid())
+  provider    String
+  eventId     String
+  createdAt   DateTime @default(now())
+
+  @@unique([provider, eventId])
+}
+
+model IdempotencyKey {
+  id         String   @id @default(uuid())
+  key        String   @unique
+  projectId  String?
+  project    Project? @relation(fields: [projectId], references: [id])
+  response   Json?
+  createdAt  DateTime @default(now())
+}
+
+model WaitlistEntry {
+  id        String   @id @default(uuid())
+  email     String
+  role      UserRole
+  name      String?
+  createdAt DateTime @default(now())
+
+  @@unique([email, role])
+}
