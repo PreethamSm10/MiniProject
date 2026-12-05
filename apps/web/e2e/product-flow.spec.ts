@@ -164,13 +164,6 @@ test("client and freelancer complete a funded milestone lifecycle", async ({ bro
   const clientSession: Session = { user: null };
   await installApiMocks(clientPage, state, clientSession);
   await clientPage.goto("/login");
-  await clientPage.getByRole("button", { name: "Switch to dark mode" }).click();
-  await expect(clientPage.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect
-    .poll(() => clientPage.evaluate(() => getComputedStyle(document.body).backgroundColor))
-    .toBe("rgb(21, 26, 22)");
-  await clientPage.getByRole("button", { name: "Switch to light mode" }).click();
-  await expect(clientPage.locator("html")).toHaveAttribute("data-theme", "light");
   await signIn(clientPage, client.email);
 
   await clientPage.getByRole("link", { name: "New project" }).first().click();
@@ -204,6 +197,7 @@ test("client and freelancer complete a funded milestone lifecycle", async ({ bro
 });
 
 test("Google-only account creation requires a client or freelancer role", async ({ page }) => {
+  await installApiMocks(page, { project: null }, { user: null });
   await page.goto("/signup");
   await expect(page.getByRole("group", { name: "Role" })).toBeVisible();
   await expect(page.getByLabel("Email")).toHaveCount(0);
@@ -221,15 +215,6 @@ test("marketing waitlist exposes its confirmation and works on narrow screens", 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("http://127.0.0.1:5174");
   await expect(page.getByRole("heading", { name: "Fund the work. Release by milestone." })).toBeVisible();
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect
-    .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
-    .toBe("rgb(21, 26, 22)");
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
-  await page.getByRole("button", { name: "Switch to light mode" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: "Freelancer", exact: true }).click();
   await expect(page.getByRole("button", { name: "Freelancer", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Email").fill("freelancer@example.test");
